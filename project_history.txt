@@ -1,0 +1,56 @@
+    1  echo "nameserver 8.8.8.8" > /etc/resolv.conf
+    2  ping -c4 8.8.8.8 > /tmp/network_check.txt; ping -c4 192.168.1.1 >> /tmp/network_check.txt
+    3  dnf install -y nginx tcpdump libcap-ng-utils policycoreutils-python-utils
+    4  nmcli con mod "Wired connection 1" ipv4.ignore-auto-dns no ipv4.dns 8.8.8.8
+    5  nmcli con up "Wired connection 1"
+    6  rm -f /etc/resolv.conf
+    7  echo "nameserver 8.8.8.8" > /etc/resolv.conf
+    8  chattr +i /etc/resolv.conf
+    9  getent hosts mirrors.fedoraproject.org
+   10  ip route
+   11  nmcli con mod "Wired connection 1" ipv4.gateway "" ipv4.never-default no
+   12  ip route del default
+   13  ip route add default via 10.0.2.2
+   14  getent hosts mirrors.fedoraproject.org
+   15  dnf install -y nginx tcpdump libcap-ng-utils policycoreutils-python-utils
+   16  cd /tmp && dnf download tcpdump && rpm -Uvh --replacepkgs /tmp/tcpdump*.rpm
+   17  ping -c4 8.8.8.8 > /tmp/network_check.txt; ping -c4 192.168.1.1 >> /tmp/network_check.txt
+   18  parted -s /dev/sdb mklabel gpt
+   19  parted -s /dev/sdb mkpart primary ext4 0% 100%
+   20  mkfs.ext4 -F -L MEPHI_DATA /dev/sdb1
+   21  mkdir -p /data/mephi-web
+   22  grep -q MEPHI_DATA /etc/fstab || echo 'LABEL=MEPHI_DATA /data/mephi-web ext4 defaults 0 2' >> /etc/fstab
+   23  mount -a
+   24  systemctl enable --now nginx
+   25  id mephi-admin || useradd mephi-admin
+   26  echo 'mephi-admin:P@ssw0rd2026' | chpasswd
+   27  getent group mephi-devs || groupadd mephi-devs
+   28  usermod -aG mephi-devs mephi-admin
+   29  chown -R mephi-admin:mephi-devs /data/mephi-web
+   30  chmod 2775 /data/mephi-web
+   31  setenforce 1
+   32  sed -i 's/^SELINUX=.*/SELINUX=enforcing/' /etc/selinux/config
+   33  semanage fcontext -a -t httpd_sys_content_t "/data/mephi-web(/.*)?"
+   34  sudo -u mephi-admin bash -c 'echo "Hello from Student: 255600" > /data/mephi-web/index.html'
+   35  curl http://192.168.1.100
+   36  restorecon -Rv /data/mephi-web
+   37  sed -i 's|/usr/share/nginx/html|/data/mephi-web|g' /etc/nginx/nginx.conf
+   38  nginx -t && systemctl restart nginx
+   39  setcap cap_net_raw,cap_net_admin+eip /usr/sbin/tcpdump
+   40  firewall-cmd --permanent --add-service=http; firewall-cmd --reload
+   41  systemctl daemon-reload
+   42  curl http://192.168.1.100
+   43  cd /root
+   44  ping -c4 192.168.1.1 > ~/network_check.txt 2>&1; ping -c4 8.8.8.8 >> ~/network_check.txt 2>&1
+   45  journalctl -u nginx --since "30 minutes ago" > ~/nginx_recent_logs.txt
+   46  cp /etc/fstab ~/fstab.txt
+   47  getenforce > ~/selinux_status.txt
+   48  ls -Zd /data/mephi-web > ~/file_contexts.txt
+   49  getcap /usr/sbin/tcpdump > ~/tcpdump_capabilities.txt
+   50  stat /data/mephi-web > ~/permissions.txt
+   51  id mephi-admin > ~/users_groups.txt
+   52  getent group mephi-devs >> ~/users_groups.txt
+   53  curl -s http://192.168.1.100 > ~/curl_output.txt
+   54  cp /data/mephi-web/index.html ~/index.html
+   55  cp /tmp/tcpdump*.rpm ~/tcpdump.rpm
+   56  history > ~/project_history.txt
